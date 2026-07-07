@@ -70,3 +70,10 @@ export async function getAnalytics(meetingId, userId = "anonymous") {
 export function getDownloadUrl(meetingId, fileType, userId = "anonymous") {
   return `${AI_BASE}/downloads/${meetingId}/${fileType}?user_id=${userId}`
 }
+
+export async function sendSummaryEmail(meetingId, userId = "anonymous") {
+  const res = await fetch(`${AI_BASE}/downloads/${meetingId}/email?user_id=${userId}`, { method: "POST" })
+  const json = await res.json()
+  if (!res.ok || !json.success) throw new Error(json.detail || "Failed to send email")
+  return json.data
+}

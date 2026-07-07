@@ -10,6 +10,8 @@ __v0_jsx-dev-runtime.ts
 .env
 .env*.local
 server/.env
+server/n8n/.env
+server/n8n/.env.local
 
 # Common ignores
 node_modules

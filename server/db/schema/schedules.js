@@ -16,6 +16,7 @@ export const schedules = pgTable("schedules", {
   duration: integer("duration").notNull().default(30),
 
   reminder: integer("reminder").notNull().default(5),
+  reminderSent: boolean("reminder_sent").default(false),
   emailNotification: boolean("email_notification").default(true),
   autoRecording: boolean("auto_recording").default(false),
 

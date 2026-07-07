@@ -1,0 +1,80 @@
+{
+  "name": "04 - Failure Handler",
+  "nodes": [
+    {
+      "id": "93691e92458a4d5f",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "failure",
+        "options": {}
+      }
+    },
+    {
+      "id": "c5d9677641244077",
+      "name": "Notify admin",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2,
+      "position": [
+        300,
+        0
+      ],
+      "parameters": {
+        "operation": "send",
+        "to": "={{ $env.ADMIN_EMAIL }}",
+        "subject": "=⚠️ ThinkMeet Workflow Failed: {{ $json.workflow }}",
+        "htmlBody": "=<div style=\"font-family: sans-serif;\">\n<h2>Workflow Failure</h2>\n<p><strong>Workflow:</strong> {{ $json.workflow }}</p>\n<p><strong>Node:</strong> {{ $json.node }}</p>\n<p><strong>Error:</strong> {{ $json.error }}</p>\n<p><strong>Schedule ID:</strong> {{ $json.schedule_id }}</p>\n<p><strong>Meeting ID:</strong> {{ $json.meeting_id }}</p>\n<hr><p style=\"color: #888;\">ThinkMeet AI Meeting Assistant</p>\n</div>",
+        "options": {}
+      }
+    },
+    {
+      "id": "d19a61a29f0a4033",
+      "name": "Done",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        600,
+        0
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Notify admin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify admin": {
+      "main": [
+        [
+          {
+            "node": "Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true
+  },
+  "staticData": null,
+  "tags": []
+}

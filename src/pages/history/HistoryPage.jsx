@@ -23,6 +23,7 @@ import {
   Code,
   GraduationCap,
   Briefcase,
+  Mail,
 } from "lucide-react"
 
 export default function HistoryPage() {
@@ -627,9 +628,9 @@ export default function HistoryPage() {
                         url={api.getDownloadUrl(selectedMeeting.id, "txt")}
                       />
                       <DownloadCard
-                        title="JSON Data"
-                        desc="Raw JSON export of summary analysis and segments."
-                        url={api.getDownloadUrl(selectedMeeting.id, "json")}
+                        title="Send Mail"
+                        desc="Email the summary and transcript to your inbox."
+                        onClick={() => api.sendSummaryEmail(selectedMeeting.id)}
                       />
                     </div>
                   )}
@@ -648,7 +649,10 @@ export default function HistoryPage() {
   )
 }
 
-function DownloadCard({ title, desc, url }) {
+function DownloadCard({ title, desc, url, onClick }) {
+  const btnProps = onClick
+    ? { onClick, as: "button" }
+    : { as: "a", href: url, target: "_blank", rel: "noreferrer" }
   return (
     <div className="flex flex-col justify-between rounded-xl border border-border bg-surface-2/30 p-5 transition hover:border-primary/40 hover:bg-surface-2/60">
       <div>
@@ -656,8 +660,9 @@ function DownloadCard({ title, desc, url }) {
         <p className="mt-1 text-xs text-text-muted leading-relaxed">{desc}</p>
       </div>
       <div className="mt-4 flex justify-end">
-        <Button variant="secondary" size="sm" as="a" href={url} target="_blank" rel="noreferrer">
-          <FileDown className="mr-1.5 h-3.5 w-3.5" /> Download
+        <Button variant="secondary" size="sm" {...btnProps}>
+          {onClick ? <Mail className="mr-1.5 h-3.5 w-3.5" /> : <FileDown className="mr-1.5 h-3.5 w-3.5" />}
+          {onClick ? "Send" : "Download"}
         </Button>
       </div>
     </div>

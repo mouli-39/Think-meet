@@ -12,6 +12,7 @@ import meRoutes from "./modules/me/me.routes.js"
 import meetingsRoutes from "./modules/meetings/meetings.routes.js"
 import notificationsRoutes from "./modules/notifications/notifications.routes.js"
 import dashboardRoutes from "./modules/dashboard/dashboard.routes.js"
+import n8nRoutes from "./modules/n8n/n8n.routes.js"
 
 const app = express()
 
@@ -34,6 +35,7 @@ app.use("/api/v1/me", meRoutes)
 app.use("/api/v1/meetings", meetingsRoutes)
 app.use("/api/v1/notifications", notificationsRoutes)
 app.use("/api/v1/dashboard", dashboardRoutes)
+app.use("/api/v1/n8n", n8nRoutes)
 
 app.use((_req, res) => {
   res.status(404).json({ success: false, message: "Route not found", statusCode: 404 })

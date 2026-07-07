@@ -1,0 +1,289 @@
+{
+  "name": "03 - AI Completion",
+  "nodes": [
+    {
+      "id": "9cda65818d174ad6",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "summary-ready",
+        "options": {}
+      }
+    },
+    {
+      "id": "f86fbed89e174ded",
+      "name": "Event type",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 1,
+      "position": [
+        300,
+        0
+      ],
+      "parameters": {
+        "dataType": "string",
+        "value1": "={{ $json[\"event\"] }}",
+        "rules": {
+          "rules": [
+            {
+              "id": "159afed4923b479a",
+              "value": "meeting.completed",
+              "outputKey": "route_0"
+            },
+            {
+              "id": "eb19c6f9b8754230",
+              "value": "meeting.failed",
+              "outputKey": "route_1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e76739c4a42e4a10",
+      "name": "Get meeting data",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 3,
+      "position": [
+        600,
+        -300
+      ],
+      "parameters": {
+        "url": "={{ $env.AI_SERVICE_URL }}/n8n/webhook/meeting-complete",
+        "method": "POST",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "meeting_id",
+              "value": "={{ $json.meeting_id }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "f4f48216b2e74b04",
+      "name": "Get user email",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2,
+      "position": [
+        900,
+        -300
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "=SELECT u.email, u.name FROM users u JOIN ai_meetings a ON a.user_id = u.id WHERE a.meeting_id = '{{ $json.data.meeting.meeting_id }}'"
+      }
+    },
+    {
+      "id": "cb9213b9cbe244c2",
+      "name": "Get PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 3,
+      "position": [
+        1200,
+        -300
+      ],
+      "parameters": {
+        "url": "={{ $env.AI_SERVICE_URL }}/downloads/{{ $json.data.meeting.meeting_id }}/summary_pdf?user_id=system",
+        "method": "GET",
+        "sendBody": false,
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "c93c48addfac4427",
+      "name": "Send summary email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2,
+      "position": [
+        1500,
+        -300
+      ],
+      "parameters": {
+        "operation": "send",
+        "to": "={{ $json.email }}",
+        "subject": "=📄 Meeting Summary: {{ $json.data.meeting.title }}",
+        "htmlBody": "=<div style=\"font-family: sans-serif; max-width: 600px;\">\n<h2>Meeting Summary Ready</h2>\n<p><strong>{{ $json.data.meeting.title }}</strong></p>\n<p>{{ $json.data.summary.executive_summary }}</p>\n<h3>Action Items</h3>\n<ul>\n{{ range $json.data.summary.action_items }}<li>{{ .task }} — {{ .owner }}</li>{{ end }}\n</ul>\n<hr><p style=\"color: #888;\">ThinkMeet AI Meeting Assistant</p>\n</div>",
+        "attachments": [
+          {
+            "type": "file",
+            "file": "={{ $binary }}"
+          }
+        ],
+        "options": {}
+      }
+    },
+    {
+      "id": "11649c4e065e4d42",
+      "name": "End completed",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1800,
+        -300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "689b44b0c1624d0c",
+      "name": "Get user email (fail)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2,
+      "position": [
+        600,
+        200
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "=SELECT u.email, u.name FROM users u JOIN ai_meetings a ON a.user_id = u.id WHERE a.meeting_id = '{{ $json.meeting_id }}'"
+      }
+    },
+    {
+      "id": "e35c0bbf2222498b",
+      "name": "Send failure email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2,
+      "position": [
+        900,
+        200
+      ],
+      "parameters": {
+        "operation": "send",
+        "to": "={{ $json.email }}",
+        "subject": "=⚠️ Meeting Processing Failed: {{ $json.meeting_id }}",
+        "htmlBody": "=<div style=\"font-family: sans-serif;\">\n<h2>Meeting Processing Failed</h2>\n<p>Meeting ID: {{ $json.meeting_id }}</p>\n<p>The AI processing pipeline encountered an error. Please try uploading the file again.</p>\n<hr><p style=\"color: #888;\">ThinkMeet AI Meeting Assistant</p>\n</div>",
+        "options": {}
+      }
+    },
+    {
+      "id": "5b1a8726899a40c2",
+      "name": "End failed",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1200,
+        200
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Event type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Event type": {
+      "main": [
+        [
+          {
+            "node": "Get meeting data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get user email (fail)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get meeting data": {
+      "main": [
+        [
+          {
+            "node": "Get user email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get user email": {
+      "main": [
+        [
+          {
+            "node": "Get PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get PDF": {
+      "main": [
+        [
+          {
+            "node": "Send summary email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send summary email": {
+      "main": [
+        [
+          {
+            "node": "End completed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get user email (fail)": {
+      "main": [
+        [
+          {
+            "node": "Send failure email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send failure email": {
+      "main": [
+        [
+          {
+            "node": "End failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true
+  },
+  "staticData": null,
+  "tags": []
+}

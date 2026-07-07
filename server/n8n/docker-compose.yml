@@ -1,0 +1,32 @@
+version: "3.8"
+
+services:
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: thinkmeet-n8n
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_PORT=5678
+      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}
+      - N8N_METRICS=false
+      - N8N_SECURE_COOKIE=false
+      - N8N_EXECUTIONS_DATA_PRUNE=true
+      - N8N_EXECUTIONS_DATA_MAX_AGE=168
+      - WEBHOOK_URL=http://localhost:5678
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./workflows:/home/node/workflows
+    env_file:
+      - .env
+    restart: unless-stopped
+    networks:
+      - thinkmeet-network
+
+networks:
+  thinkmeet-network:
+    external: true
+    name: thinkmeet-network
+
+volumes:
+  n8n_data:

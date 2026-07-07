@@ -1,0 +1,183 @@
+{
+  "name": "05 - Daily Analytics",
+  "nodes": [
+    {
+      "id": "705d4b9489ac4410",
+      "name": "Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "2ddd0be047094105",
+      "name": "Get schedule stats",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2,
+      "position": [
+        300,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT COUNT(*) as total, COUNT(*) FILTER (WHERE status = 'completed') as completed, COUNT(*) FILTER (WHERE status = 'failed') as failed, AVG(duration) as avg_duration FROM schedules WHERE scheduled_date::date = CURRENT_DATE"
+      }
+    },
+    {
+      "id": "f63b9816158d4114",
+      "name": "Get AI summaries",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2,
+      "position": [
+        600,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT COUNT(*) as summaries_generated FROM ai_meetings WHERE created_at::date = CURRENT_DATE AND processing_status = 'completed'"
+      }
+    },
+    {
+      "id": "d82be86c68d34192",
+      "name": "Compose report",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        900,
+        0
+      ],
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "total",
+              "value": "={{ $json.total }}"
+            },
+            {
+              "name": "completed",
+              "value": "={{ $json.completed }}"
+            },
+            {
+              "name": "failed",
+              "value": "={{ $json.failed }}"
+            },
+            {
+              "name": "avg_duration",
+              "value": "={{ $json.avg_duration }}"
+            },
+            {
+              "name": "summaries_generated",
+              "value": "={{ $json.summaries_generated }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "25547af2ea1f41be",
+      "name": "Send analytics email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "operation": "send",
+        "to": "={{ $env.ADMIN_EMAIL }}",
+        "subject": "=📊 ThinkMeet Daily Analytics — {{ $today }}",
+        "htmlBody": "=<div style=\"font-family: sans-serif;\">\n<h2>Daily Analytics Report</h2>\n<p><strong>Date:</strong> {{ $today }}</p>\n<table border=\"1\" cellpadding=\"8\" style=\"border-collapse: collapse;\">\n<tr><td>Total meetings today</td><td>{{ $json.total }}</td></tr>\n<tr><td>Completed</td><td>{{ $json.completed }}</td></tr>\n<tr><td>Failed</td><td>{{ $json.failed }}</td></tr>\n<tr><td>Avg duration (min)</td><td>{{ $json.avg_duration }}</td></tr>\n<tr><td>AI summaries generated</td><td>{{ $json.summaries_generated }}</td></tr>\n</table>\n<hr><p style=\"color: #888;\">ThinkMeet AI Meeting Assistant</p>\n</div>",
+        "options": {}
+      }
+    },
+    {
+      "id": "5950fef0af3d46ae",
+      "name": "Done",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1500,
+        0
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Schedule": {
+      "main": [
+        [
+          {
+            "node": "Get schedule stats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get schedule stats": {
+      "main": [
+        [
+          {
+            "node": "Get AI summaries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get AI summaries": {
+      "main": [
+        [
+          {
+            "node": "Compose report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compose report": {
+      "main": [
+        [
+          {
+            "node": "Send analytics email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send analytics email": {
+      "main": [
+        [
+          {
+            "node": "Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true
+  },
+  "staticData": null,
+  "tags": []
+}

@@ -16,5 +16,7 @@ export const env = {
   JWT_REFRESH_EXPIRES_IN: process.env.JWT_REFRESH_EXPIRES_IN || "7d",
   AI_SERVICE_URL: process.env.AI_SERVICE_URL || "http://localhost:5001",
   AI_SERVICE_KEY: process.env.AI_SERVICE_KEY || "",
+  N8N_API_KEY: process.env.N8N_API_KEY || "",
+  N8N_WEBHOOK_BASE_URL: process.env.N8N_WEBHOOK_BASE_URL || "http://localhost:5678",
   isDev: process.env.NODE_ENV !== "production",
 }

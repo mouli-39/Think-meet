@@ -1,0 +1,199 @@
+{
+  "name": "02 - Meeting Start",
+  "nodes": [
+    {
+      "id": "e9c5038c893b4478",
+      "name": "Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "*/1 * * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b169e70c8e8b4677",
+      "name": "Get due meetings",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2,
+      "position": [
+        300,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM schedules WHERE status = 'scheduled' AND scheduled_date <= NOW() AND scheduled_date >= NOW() - INTERVAL '1 minute'"
+      }
+    },
+    {
+      "id": "0af5a0189248470c",
+      "name": "Has due meetings?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        600,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "51113f2697424e12",
+              "leftValue": "={{ $items.length }}",
+              "rightValue": "0",
+              "operator": {
+                "type": "number",
+                "operation": "larger"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "5239b8db94cf4da5",
+      "name": "Loop due meetings",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 1,
+      "position": [
+        900,
+        0
+      ],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      }
+    },
+    {
+      "id": "64c605ed792e4f41",
+      "name": "Call meetings/start",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 3,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "url": "={{ $env.BACKEND_API_URL }}/n8n/meetings/start",
+        "method": "POST",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "scheduleId",
+              "value": "={{ $json.id }}"
+            }
+          ]
+        },
+        "options": {
+          "header": {
+            "parameters": [
+              {
+                "name": "X-N8N-Api-Key",
+                "value": "={{ $env.N8N_API_KEY }}"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "0a363f4cabbc44a9",
+      "name": "Done",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1500,
+        0
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Schedule": {
+      "main": [
+        [
+          {
+            "node": "Get due meetings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get due meetings": {
+      "main": [
+        [
+          {
+            "node": "Has due meetings?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has due meetings?": {
+      "main": [
+        [
+          {
+            "node": "Loop due meetings",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop due meetings": {
+      "main": [
+        [
+          {
+            "node": "Call meetings/start",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call meetings/start": {
+      "main": [
+        [
+          {
+            "node": "Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true
+  },
+  "staticData": null,
+  "tags": []
+}

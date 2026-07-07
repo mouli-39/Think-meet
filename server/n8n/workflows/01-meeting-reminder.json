@@ -1,0 +1,255 @@
+{
+  "name": "01 - Meeting Reminder",
+  "nodes": [
+    {
+      "id": "68fbc01244c844f2",
+      "name": "Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "*/1 * * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b10cbc5abd0f47b9",
+      "name": "Get upcoming meetings",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2,
+      "position": [
+        300,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT s.*, u.email, u.name FROM schedules s JOIN users u ON u.id = s.user_id WHERE s.status = 'scheduled' AND s.scheduled_date BETWEEN NOW() AND NOW() + INTERVAL '15 minutes' AND s.reminder_sent = false AND s.email_notification = true"
+      }
+    },
+    {
+      "id": "e6eda168e0a84f91",
+      "name": "Has meetings?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        600,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "4b957e6f729a41ea",
+              "leftValue": "={{ $items.length }}",
+              "rightValue": "0",
+              "operator": {
+                "type": "number",
+                "operation": "larger"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "2f18c54869ec449e",
+      "name": "Loop meetings",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 1,
+      "position": [
+        900,
+        0
+      ],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      }
+    },
+    {
+      "id": "5a61cf296fe044b6",
+      "name": "Send reminder email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "operation": "send",
+        "to": "={{ $json.email }}",
+        "subject": "=⏰ Reminder: {{ $json.title }} starts in 15 minutes",
+        "htmlBody": "=<div style=\"font-family: sans-serif; max-width: 600px;\">\n<h2>Meeting Reminder</h2>\n<p><strong>{{ $json.title }}</strong> starts in 15 minutes.</p>\n<p><strong>Platform:</strong> {{ $json.platform }}</p>\n<p><strong>Link:</strong> <a href=\"{{ $json.meeting_link }}\">{{ $json.meeting_link }}</a></p>\n<p><strong>Duration:</strong> {{ $json.duration }} minutes</p>\n<hr><p style=\"color: #888;\">ThinkMeet AI Meeting Assistant</p>\n</div>",
+        "options": {}
+      }
+    },
+    {
+      "id": "a56168fb56b146a2",
+      "name": "Create notification",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 3,
+      "position": [
+        1500,
+        0
+      ],
+      "parameters": {
+        "url": "={{ $env.BACKEND_API_URL }}/n8n/notifications",
+        "method": "POST",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "userId",
+              "value": "={{ $json.user_id }}"
+            },
+            {
+              "name": "type",
+              "value": "reminder"
+            },
+            {
+              "name": "title",
+              "value": "={{ $json.title }}"
+            },
+            {
+              "name": "body",
+              "value": "=\"{{ $json.title }} starts in 15 minutes\""
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "87780789d86f4704",
+      "name": "Mark reminder sent",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2,
+      "position": [
+        1800,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "=UPDATE schedules SET reminder_sent = true WHERE id = '{{ $json.id }}'"
+      }
+    },
+    {
+      "id": "b58e94bd1f9f4720",
+      "name": "Done",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2100,
+        0
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Schedule": {
+      "main": [
+        [
+          {
+            "node": "Get upcoming meetings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get upcoming meetings": {
+      "main": [
+        [
+          {
+            "node": "Has meetings?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has meetings?": {
+      "main": [
+        [
+          {
+            "node": "Loop meetings",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop meetings": {
+      "main": [
+        [
+          {
+            "node": "Send reminder email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send reminder email": {
+      "main": [
+        [
+          {
+            "node": "Create notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create notification": {
+      "main": [
+        [
+          {
+            "node": "Mark reminder sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark reminder sent": {
+      "main": [
+        [
+          {
+            "node": "Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true
+  },
+  "staticData": null,
+  "tags": []
+}
