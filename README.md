@@ -42,7 +42,7 @@ graph TD
 - **Speaker Diarization**: Detects and tags different speakers throughout the meeting using Pyannote.audio.
 - **Smart Summaries**: Extracts key takeaways, action items, and decisions using Llama 3.3 via Groq.
 - **Interactive Dashboard**: Track meeting analytics, view past logs, and upload files manually.
-- **Report Generation**: Export transcripts and smart summaries directly to PDF and DOCX (MS Word) formats.
+- **Report Generation**: Export transcripts and smart summaries directly to G-mail,PDF and DOCX (MS Word) formats.
 - **Real-Time Progress**: Monitors heavy AI jobs in real time via Websockets.
 
 ---
